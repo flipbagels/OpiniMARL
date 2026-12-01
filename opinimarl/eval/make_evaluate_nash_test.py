@@ -49,8 +49,8 @@ def make_evaluate_nash_test(cfg):
             agent_id_num_bits=cfg.env.AGENT_ID_NUM_BITS,
             **cfg.NN_KWARGS,
         )
-        init_hstate = ScannedRNN.initialize_carry(cfg.eval.NUM_ENVS, cfg.nn.GRU_HIDDEN_SIZE)
-        init_frozen_hstate = ScannedRNN.initialize_carry(NUM_ACTORS - cfg.eval.NUM_ENVS, cfg.nn.GRU_HIDDEN_SIZE)
+        init_hstate = ScannedRNN.initialize_carry(cfg.eval.NUM_ENVS, cfg.NN_KWARGS.gru_hidden_size)
+        init_frozen_hstate = ScannedRNN.initialize_carry(NUM_ACTORS - cfg.eval.NUM_ENVS, cfg.NN_KWARGS.gru_hidden_size)
 
         rng, _rng = jax.random.split(rng)
         reset_rng = jax.random.split(_rng, cfg.eval.NUM_ENVS)
@@ -90,15 +90,15 @@ def make_evaluate_nash_test(cfg):
             
             # SEPARATE OUT SINGLE AGENT
             last_obs_batch_sym_flip_reshaped = jax.tree.map(
-                lambda leaf: leaf.reshape(env.num_agents, cfg.train.NUM_ENVS, -1).squeeze(),
+                lambda leaf: leaf.reshape(env.num_agents, cfg.eval.NUM_ENVS, -1).squeeze(),
                 last_obs_batch_sym_flip,
             )
             last_obs_batch_sym_flip_0 = jax.tree.map(
-                lambda leaf: leaf[selected_agents].reshape(selected_agents.size * cfg.train.NUM_ENVS, -1).squeeze(),
+                lambda leaf: leaf[selected_agents].reshape(selected_agents.size * cfg.eval.NUM_ENVS, -1).squeeze(),
                 last_obs_batch_sym_flip_reshaped,
             )
             last_obs_batch_sym_flip_rest = jax.tree.map(
-                lambda leaf: leaf[rest_agents].reshape(rest_agents.size * cfg.train.NUM_ENVS, -1).squeeze(),
+                lambda leaf: leaf[rest_agents].reshape(rest_agents.size * cfg.eval.NUM_ENVS, -1).squeeze(),
                 last_obs_batch_sym_flip_reshaped
             )
 

@@ -207,7 +207,7 @@ class ActorCriticRNNAttention(nn.Module):
             embedding
         )
         if self.use_layer_norm:
-            embedding = nn.LayerNorm(use_scale=False)(embedding)
+            actor_mean = nn.LayerNorm(use_scale=False)(actor_mean)
         actor_mean = nn.relu(actor_mean)
         
         actor_mean = nn.Dense(
@@ -220,7 +220,7 @@ class ActorCriticRNNAttention(nn.Module):
             embedding
         )
         if self.use_layer_norm:
-            embedding = nn.LayerNorm(use_scale=False)(embedding)
+            critic = nn.LayerNorm(use_scale=False)(critic)
         critic = nn.relu(critic)
         
         critic = nn.Dense(1, kernel_init=orthogonal(1.0), bias_init=constant(0.0))(
@@ -232,7 +232,7 @@ class ActorCriticRNNAttention(nn.Module):
             embedding
         )
         if self.use_layer_norm:
-            embedding = nn.LayerNorm(use_scale=False, name="BeliefHead_LayerNorm")(embedding)
+            belief = nn.LayerNorm(use_scale=False, name="BeliefHead_LayerNorm")(belief)
         belief = nn.relu(belief)
         
         belief = nn.Dense(1, kernel_init=orthogonal(1.0), bias_init=constant(0.0), name="BeliefHead_1")(

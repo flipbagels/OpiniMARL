@@ -181,7 +181,16 @@ def make_evaluate(cfg):
                 episode_timestep + 1,
             )
 
-            attn_weights = attn_weights_batch.squeeze().reshape(env.num_agents, cfg.eval.NUM_ENVS, -1).mean(axis=1)
+            if cfg.NN_KWARGS.use_centralised_logic:
+                # Edge-list attention is (t, num_envs, L) over the edge list,
+                # so scatter the mean per-edge weights onto the dense grid
+                # instead of reshaping (L need not be a multiple of num_agents).
+                attn_weights = jnp.zeros((env.num_agents, env.num_agents), dtype=jnp.float32)
+                attn_weights = attn_weights.at[receivers, senders].set(
+                    attn_weights_batch.squeeze(0).mean(axis=0)
+                )
+            else:
+                attn_weights = attn_weights_batch.squeeze().reshape(env.num_agents, cfg.eval.NUM_ENVS, -1).mean(axis=1)
             avg_attn_weights = (global_timestep * avg_attn_weights + attn_weights) / (global_timestep + 1)
 
             global_timestep += 1

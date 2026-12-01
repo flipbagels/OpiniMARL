@@ -86,8 +86,16 @@ def barabasi_albert(num_nodes, seed: int = 0, m: int = 1) -> chex.Array:
     shape = (num_nodes, num_nodes)
     adj_matrix = jnp.zeros(shape)
 
-    # Set initial m fully connected nodes
-    adj_matrix = adj_matrix.at[:m, :m].set(1 - jnp.eye(m))
+    # Set initial m fully connected nodes. For m == 1 a one-node clique has
+    # no edges, which would make the first attachment probabilities 0/0, so
+    # seed with a single edge and start attaching from node 2 instead.
+    if m == 1:
+        adj_matrix = adj_matrix.at[0, 1].set(1)
+        adj_matrix = adj_matrix.at[1, 0].set(1)
+        start = 2
+    else:
+        adj_matrix = adj_matrix.at[:m, :m].set(1 - jnp.eye(m))
+        start = m
 
     def _add_node(carry, i):
         key, adj_matrix = carry
@@ -103,7 +111,7 @@ def barabasi_albert(num_nodes, seed: int = 0, m: int = 1) -> chex.Array:
 
         return (key, adj_matrix), None
     
-    (key, adj_matrix), _ = jax.lax.scan(_add_node, (key, adj_matrix), jnp.arange(m, num_nodes))
+    (key, adj_matrix), _ = jax.lax.scan(_add_node, (key, adj_matrix), jnp.arange(start, num_nodes))
     adj_matrix = adj_matrix.astype(jnp.int32)
 
     return adj_matrix

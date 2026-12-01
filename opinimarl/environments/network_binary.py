@@ -284,8 +284,11 @@ class NetworkBinary(MultiAgentEnv):
         aux_rewards = {a: aux_rewards[i] for i, a in enumerate(self.agents)}
         global_accuracy = accuracies.mean()
 
-        # Compute entropy of belief distribution
-        p1 = jnp.mean(new_state.agent_outputs) # Probabliity of believing 1
+        # Compute entropy of belief distribution over expressed opinions only:
+        # waiting agents (action 2) carry no opinion, and including them would
+        # push p1 above 1 and p0 below 0, giving a NaN entropy.
+        num_expressed = jnp.sum(new_state.agent_outputs != 2)
+        p1 = jnp.sum(new_state.agent_outputs == 1) / jnp.maximum(num_expressed, 1) # Probabliity of believing 1
         p0 = 1 - p1 # Probability of believing 0
         dist = Categorical(probs=jnp.array([p0, p1]))
         entropy = dist.entropy()
